@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sadman Arian — Pixel Football Arena</title>
+<style>
+  :root { --bg:#101510; --panel:#18231a; --line:#d9f3c8; --lime:#a8ef65; --muted:#9db49a; }
+  * { box-sizing:border-box }
+  body { margin:0; background:radial-gradient(circle at 50% 0,#243a25 0,var(--bg) 55%); color:#f1f7e9; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; padding:24px 14px 40px; }
+  .wrap { width:min(100%,1000px); margin:auto }
+  header { display:flex; align-items:end; justify-content:space-between; gap:16px; margin-bottom:16px; flex-wrap:wrap }
+  h1 { margin:0; font-size:clamp(22px,4vw,36px); letter-spacing:1px; text-transform:uppercase }
+  h1 span { color:var(--lime) }
+  .sub { color:var(--muted); font-size:12px; margin-top:8px; line-height:1.6 }
+  .scoreboard { display:flex; gap:10px; align-items:center; background:#0b100c; border:2px solid #456344; padding:10px 14px; box-shadow:4px 4px 0 #070a07 }
+  .score { color:var(--lime); font-size:26px; font-weight:900; min-width:28px; text-align:center }
+  .scorelabel { color:#d7e8ce; font-size:10px; line-height:1.5; text-align:center }
+  .gamebox { background:#0b100c; border:3px solid #496847; padding:10px; box-shadow:8px 8px 0 #070a07 }
+  canvas { display:block; width:100%; height:auto; image-rendering:pixelated; cursor:crosshair; background:#367b3e; touch-action:manipulation }
+  .toolbar { display:flex; flex-wrap:wrap; gap:9px; align-items:center; margin-top:13px }
+  button { font:inherit; font-size:12px; font-weight:800; color:#13200f; background:var(--lime); border:0; padding:11px 14px; cursor:pointer; box-shadow:3px 3px 0 #527d37; text-transform:uppercase }
+  button:hover { transform:translate(-1px,-1px); box-shadow:4px 4px 0 #527d37 }
+  button.secondary { background:#263b29; color:#e6f3df; border:1px solid #547450; box-shadow:3px 3px 0 #0a100b }
+  .hint { margin-left:auto; color:var(--muted); font-size:11px; line-height:1.5 }
+  .below { display:grid; grid-template-columns:1.2fr .8fr; gap:14px; margin-top:16px }
+  .card { background:var(--panel); border:1px solid #38523a; padding:15px; box-shadow:4px 4px 0 #090e09 }
+  .card h2 { margin:0 0 10px; color:var(--lime); font-size:13px; text-transform:uppercase; letter-spacing:1px }
+  #info { color:#dcebd5; font-size:12px; line-height:1.7; min-height:54px }
+  .legend { display:flex; flex-wrap:wrap; gap:8px 14px; color:var(--muted); font-size:11px }
+  .dot { display:inline-block; width:10px; height:10px; margin-right:6px; vertical-align:middle; border:1px solid #d8edce }
+  .dot.repo { background:#f4cf62 } .dot.you { background:#a8ef65 } .dot.ball { background:#fff }
+  footer { color:#779075; font-size:10px; text-align:center; margin-top:20px; letter-spacing:1px }
+  @media(max-width:650px) { .below{grid-template-columns:1fr} .hint{width:100%;margin-left:0} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>⚽ Pixel <span>Football</span> Arena</h1>
+      <div class="sub">SADMAN ARIAN FC · REPOSITORIES ON THE PITCH · EST. 2026</div>
+    </div>
+    <div class="scoreboard" aria-live="polite">
+      <div><div class="score" id="goals">0</div><div class="scorelabel">GOALS</div></div>
+      <div style="color:#71876c;font-size:20px">:</div>
+      <div><div class="score" id="shots">0</div><div class="scorelabel">SHOTS</div></div>
+    </div>
+  </header>
+
+  <main class="gamebox">
+    <canvas id="pitch" width="960" height="540" aria-label="Interactive pixel football field. Move the mouse to guide the ball, click to kick."></canvas>
+    <div class="toolbar">
+      <button id="play">▶ Play</button>
+      <button class="secondary" id="pause">Ⅱ Pause</button>
+      <button class="secondary" id="reset">↻ Reset</button>
+      <span class="hint">MOVE MOUSE: GUIDE BALL · CLICK: KICK · CLICK A GOLD PLAYER: OPEN PROJECT</span>
+    </div>
+  </main>
+
+  <section class="below">
+    <div class="card">
+      <h2>📟 Match commentary</h2>
+      <div id="info">Welcome to the arena! Move your mouse over the pitch to guide the ball. Click to shoot at the goal. Hover over a gold player to inspect a repository, then click to visit it.</div>
+    </div>
+    <div class="card">
+      <h2>🏟️ Match legend</h2>
+      <div class="legend">
+        <span><i class="dot you"></i>You / controller</span>
+        <span><i class="dot repo"></i>Repository player</span>
+        <span><i class="dot ball"></i>Football</span>
+      </div>
+      <p style="font-size:11px;color:#9db49a;line-height:1.7;margin:13px 0 0">Every repository has a position. Every commit moves the game forward. Score a goal, beat the bugs, and keep building.</p>
+    </div>
+  </section>
+  <footer>ONE DEVELOPER · MANY PROJECTS · INFINITE POSSIBILITIES</footer>
+</div>
+<script>
+(() => {
+  const canvas = document.getElementById('pitch');
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  const W=canvas.width,H=canvas.height;
+  const info=document.getElementById('info');
+  const goalsEl=document.getElementById('goals');
+  const shotsEl=document.getElementById('shots');
+  const projects=[
+    {name:'Agent-Research', role:'CENTER FORWARD', desc:'Cognitive architecture and reasoning experiments.', url:'https://github.com/msadmanarian/Agent-Research', x:480,y:112, color:'#f4cf62'},
+    {name:'PersonalBrain', role:'LEFT WING', desc:'Second-brain and knowledge organization tooling.', url:'https://github.com/msadmanarian/PersonalBrain', x:245,y:220, color:'#f4cf62'},
+    {name:'Logic-Solver', role:'RIGHT WING', desc:'Discrete mathematics and formal reasoning tools.', url:'https://github.com/msadmanarian/Logic-Solver', x:715,y:220, color:'#f4cf62'},
+    {name:'GPA-Calculator', role:'MIDFIELDER', desc:'Academic planning and analytics.', url:'https://github.com/msadmanarian/GPA-Calculator', x:365,y:355, color:'#f4cf62'},
+    {name:'Sector-7-Colony-Defense', role:'DEFENDER', desc:'Game development and graphics exploration.', url:'https://github.com/msadmanarian/Sector-7-Colony-Defense', x:595,y:355, color:'#f4cf62'}
+  ];
+  let running=true, mouse={x:480,y:270}, ball={x:480,y:270,vx:0,vy:0}, goals=0, shots=0, hovered=null, last=0, celebration=0;
+  const player={x:480,y:455};
+  function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+  function text(t,x,y,size=12,c='#fff',align='center'){ctx.fillStyle=c;ctx.font=`bold ${size}px monospace`;ctx.textAlign=align;ctx.fillText(t,x,y)}
+  function drawPitch(){
+    rect(0,0,W,H,'#367b3e');
+    for(let y=0;y<H;y+=36) for(let x=0;x<W;x+=48) if(((x/48+y/36)%2)===0) rect(x,y,48,36,'#3d8744');
+    ctx.strokeStyle='#d8f0c9';ctx.lineWidth=4;ctx.strokeRect(18,18,W-36,H-36);
+    ctx.beginPath();ctx.moveTo(W/2,18);ctx.lineTo(W/2,H-18);ctx.stroke();
+    ctx.beginPath();ctx.arc(W/2,H/2,75,0,Math.PI*2);ctx.stroke();
+    rect(W/2-5,H/2-5,10,10,'#d8f0c9');
+    ctx.strokeRect(W/2-150,18,300,95);ctx.strokeRect(W/2-150,H-113,300,95);
+    ctx.strokeRect(W/2-75,18,150,38);ctx.strokeRect(W/2-75,H-56,150,38);
+    // goals
+    rect(W/2-62,4,124,14,'#d8f0c9');rect(W/2-62,H-18,124,14,'#d8f0c9');
+    for(let x=W/2-56;x<W/2+62;x+=12){rect(x,4,2,14,'#9ac58b');rect(x,H-18,2,14,'#9ac58b')}
+    text('SADMAN ARIAN FC',W/2,43,13,'#e7f6d9');
+  }
+  function drawPlayer(x,y,label,main=false,active=false){
+    // pixel shadow, shirt, head, legs
+    rect(x-12,y+13,24,5,'#24532b');
+    rect(x-10,y-13,20,23,active?'#fff0a8':(main?'#a8ef65':'#f4cf62'));
+    rect(x-7,y-20,14,9,'#f0b98d');
+    rect(x-11,y-5,22,5,main?'#5aa83f':'#9b7025');
+    rect(x-9,y+10,6,10,'#26352b');rect(x+3,y+10,6,10,'#26352b');
+    rect(x-13,y-7,5,13,'#f0b98d');rect(x+8,y-7,5,13,'#f0b98d');
+    text(main?'YOU':label,x,y-27,main?11:10,'#fff');
+  }
+  function drawBall(){
+    const x=ball.x,y=ball.y;
+    rect(x-7,y-5,14,12,'#182018');rect(x-6,y-7,12,12,'#fff');
+    rect(x-2,y-5,5,5,'#252525');rect(x-6,y-1,3,3,'#252525');rect(x+3,y+1,3,3,'#252525');
+  }
+  function draw(){
+    drawPitch();
+    projects.forEach((p,i)=>drawPlayer(p.x,p.y,['CF','LW','RW','CM','CB'][i],false,hovered===i));
+    drawPlayer(player.x,player.y,'YOU',true);
+    drawBall();
+    if(celebration>0){text('GOOOAL!!',W/2,H/2-100,30,'#fff27a');celebration--}
+    if(!running){rect(W/2-105,H/2-28,210,56,'#101810');ctx.strokeStyle='#a8ef65';ctx.strokeRect(W/2-105,H/2-28,210,56);text('MATCH PAUSED',W/2,H/2+7,17,'#a8ef65')}
+  }
+  function update(dt){
+    if(!running)return;
+    // Ease the controller avatar toward pointer
+    player.x += (mouse.x-player.x)*Math.min(1,dt*8);
+    player.y += (Math.min(H-65,Math.max(65,mouse.y+105))-player.y)*Math.min(1,dt*8);
+    ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+    ball.vx*=Math.pow(.985,dt*60);ball.vy*=Math.pow(.985,dt*60);
+    if(ball.x<28||ball.x>W-28){ball.vx*=-.75;ball.x=Math.max(28,Math.min(W-28,ball.x))}
+    if(ball.y<22){
+      if(Math.abs(ball.x-W/2)<58){scoreGoal();ball.y=65;ball.vy=100}
+      else {ball.vy*=-.75;ball.y=25}
+    }
+    if(ball.y>H-22){
+      if(Math.abs(ball.x-W/2)<58){ball.y=H-65;ball.vy=-100}
+      else {ball.vy*=-.75;ball.y=H-25}
+    }
+    // Gentle attraction toward pointer when not kicked
+    if(Math.hypot(ball.vx,ball.vy)<25){ball.x+=(mouse.x-ball.x)*Math.min(.025,dt*.8);ball.y+=(mouse.y-ball.y)*Math.min(.025,dt*.8)}
+  }
+  function scoreGoal(){goals++;goalsEl.textContent=goals;celebration=80;info.textContent='GOAL! Excellent shot. The scoreboard is moving — keep building and keep scoring!'}
+  function frame(t){const dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(frame)}
+  function pos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+  canvas.addEventListener('pointermove',e=>{
+    const p=pos(e);mouse=p;
+    hovered=null;
+    projects.forEach((q,i)=>{if(Math.abs(p.x-q.x)<27&&Math.abs(p.y-q.y)<32)hovered=i});
+    canvas.style.cursor=hovered!==null?'pointer':'crosshair';
+    if(hovered!==null){const q=projects[hovered];info.textContent=`${q.name} · ${q.role}. ${q.desc} Click this player to open the repository.`}
+  });
+  canvas.addEventListener('pointerleave',()=>{hovered=null;canvas.style.cursor='crosshair'});
+  canvas.addEventListener('click',e=>{
+    if(hovered!==null){window.open(projects[hovered].url,'_blank','noopener');return}
+    const p=pos(e);const dx=p.x-ball.x,dy=p.y-ball.y;const d=Math.max(1,Math.hypot(dx,dy));
+    ball.vx=dx/d*520;ball.vy=dy/d*520;shots++;shotsEl.textContent=shots;
+    info.textContent='Shot taken! Aim for the top or bottom goal. Hit the target and score.';
+  });
+  document.getElementById('play').onclick=()=>{running=true;info.textContent='Match resumed. Move the mouse and take your shot!'};
+  document.getElementById('pause').onclick=()=>{running=false;info.textContent='Match paused. Take a breather, then get back in the game.'};
+  document.getElementById('reset').onclick=()=>{goals=0;shots=0;goalsEl.textContent='0';shotsEl.textContent='0';ball={x:480,y:270,vx:0,vy:0};running=true;info.textContent='Fresh kickoff! Your match has been reset.'};
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
